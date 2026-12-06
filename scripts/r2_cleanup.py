@@ -21,12 +21,14 @@ import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
+from omegaconf import OmegaConf
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+REPO_ROOT = Path(__file__).parent.parent
+sys.path.insert(0, str(REPO_ROOT))
 
 import cloud_storage
 
-DEFAULT_BUCKET = "planet-checkpoints-vastai"
+DEFAULT_BUCKET = OmegaConf.load(REPO_ROOT / "conf" / "config.yaml").r2_bucket
 
 
 def _human_size(num_bytes: int) -> str:
@@ -69,7 +71,7 @@ def main() -> None:
                          help="Skip the confirmation prompt and delete immediately.")
     args = parser.parse_args()
 
-    load_dotenv(Path(__file__).parent.parent / ".env")
+    load_dotenv(REPO_ROOT / ".env")
     for var in ("CF_R2_ACCOUNT_ID", "CF_R2_ACCESS_KEY", "CF_R2_SECRET_KEY"):
         if var not in os.environ:
             print(f"ERROR: {var} not set (add it to .env or export it).", file=sys.stderr)

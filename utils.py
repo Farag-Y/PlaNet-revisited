@@ -1,6 +1,5 @@
 import os
 import cv2
-import numpy as np
 import matplotlib.pyplot as plt
 import torch
 from omegaconf import DictConfig
@@ -18,12 +17,6 @@ def model_wrapper(model, *inputs, trailing_dims=3):
     reshaped = [obs.reshape(-1, *obs.shape[-trailing_dims:]) for obs in inputs]
     out = model(*reshaped)
     return out.view(*leading, *out.shape[1:])
-
-
-def preprocess_frame(frame, size=64):
-    frame = cv2.resize(frame, (size, size))        # (size, size, 3)
-    frame = np.transpose(frame, (2, 0, 1))         # (3, size, size)
-    return frame.astype(np.float32) / 255.0        # normalize to [0, 1]
 
 
 def initialize_models(cfg: DictConfig, device: str, env):
@@ -58,7 +51,6 @@ def initialize_models(cfg: DictConfig, device: str, env):
 def collect_observations(cfg: DictConfig, device: str, env, metrics: Metrics) -> ExperienceReplay:
     experience_replay = ExperienceReplay(
         cfg.experience_size,
-        observation_size=0,
         image_shape=list(env.observation_size),
         action_size=env.action_size,
         bit_depth=cfg.bit_depth,

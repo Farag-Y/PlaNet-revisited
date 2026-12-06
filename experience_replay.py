@@ -6,10 +6,9 @@ from env_wrapper import postprocess_observation, preprocess_observation_
 
 
 class ExperienceReplay:
-    def __init__(self, experience_size, observation_size, image_shape, action_size, bit_depth, device):
+    def __init__(self, experience_size, image_shape, action_size, bit_depth, device):
         self.device = device
         self.bit_depth = bit_depth
-        #TODO: Observation size will only be used in symbolic envs
         # Observations are stored quantised as uint8 (4x less memory than float32);
         # dequantisation noise is re-sampled on every batch in _get_batch
         self.observations = np.empty((experience_size, image_shape[0], image_shape[1], image_shape[2]), dtype=np.uint8)

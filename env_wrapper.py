@@ -26,9 +26,6 @@ class BaseEnv(abc.ABC):
     def step(self, action): ...
 
     @abc.abstractmethod
-    def render(self): ...
-
-    @abc.abstractmethod
     def close(self): ...
 
     @property
@@ -79,12 +76,6 @@ class GymEnv(BaseEnv):
         observation = self._images_to_observation(self._env.render(), self.bit_depth)
         return observation, float(reward), done
 
-    def render(self):
-        frame = self._env.render()
-        if frame is not None:
-            cv2.imshow('screen', frame[:, :, ::-1])
-            cv2.waitKey(1)
-
     def close(self):
         self._env.close()
 
@@ -120,7 +111,6 @@ class DMControlEnv(BaseEnv):
         self.bit_depth = bit_depth
         model = self._env.physics.model.ptr
         self._obs_renderer  = mujoco.Renderer(model, height=64,  width=64)
-        self._disp_renderer = mujoco.Renderer(model, height=240, width=320)
         self._play_renderer = mujoco.Renderer(model, height=480, width=480)
 
     def _render_obs(self):
@@ -144,12 +134,6 @@ class DMControlEnv(BaseEnv):
                 break
         return self._images_to_observation(self._render_obs(), self.bit_depth), float(reward), done
 
-    def render(self):
-        self._disp_renderer.update_scene(self._env.physics.data.ptr, camera=0)
-        frame = self._disp_renderer.render()
-        cv2.imshow('screen', frame[:, :, ::-1])
-        cv2.waitKey(1)
-
     def render_frame(self, height: int = 480, width: int = 480) -> np.ndarray:
         self._play_renderer.update_scene(self._env.physics.data.ptr, camera=0)
         frame = self._play_renderer.render()
@@ -159,7 +143,6 @@ class DMControlEnv(BaseEnv):
 
     def close(self):
         self._obs_renderer.close()
-        self._disp_renderer.close()
         self._play_renderer.close()
         self._env.close()
 

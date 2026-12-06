@@ -35,10 +35,7 @@ def upload_checkpoint(cfg: DictConfig, checkpoint_dir: str, episode: int, prefix
     client = get_client()
     results_dir = Path(checkpoint_dir).parent
 
-    # Per-checkpoint files (versioned); skip the replay buffer — it's large and not needed remotely
     for file in Path(checkpoint_dir).iterdir():
-        if file.name == "experience_replay.pt":
-            continue
         _upload_file(client, str(file), cfg.r2_bucket, f"{prefix}/checkpoint_{episode}/{file.name}")
 
     # Single-file overwrite: metrics plot
@@ -58,21 +55,6 @@ def upload_experience_replay(cfg: DictConfig, local_path: str, episode: int, pre
     client = get_client()
     key = f"{prefix}/experience_replay_{episode}.pt"
     _upload_file(client, local_path, cfg.r2_bucket, key)
-
-
-def download_checkpoint(cfg: DictConfig, episode: int, dest_dir: str, prefix: str) -> None:
-    client = get_client()
-    dest = Path(dest_dir)
-    dest.mkdir(parents=True, exist_ok=True)
-    key_prefix = f"{prefix}/checkpoint_{episode}/"
-    paginator = client.get_paginator("list_objects_v2")
-    for page in paginator.paginate(Bucket=cfg.r2_bucket, Prefix=key_prefix):
-        for obj in page.get("Contents", []):
-            key = obj["Key"]
-            dest_file = dest / Path(key).name
-            print(f"[R2] {key} → {dest_file}")
-            client.download_file(cfg.r2_bucket, key, str(dest_file))
-    print(f"[R2] Checkpoint {episode} downloaded to {dest_dir}.")
 
 
 def list_run_prefixes(client, bucket: str) -> list[str]:

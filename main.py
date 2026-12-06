@@ -174,9 +174,8 @@ def _run_test_episode(cfg, device, env, rssm, encoder, planner):
     return episode_reward, frames
 
 
-def test(cfg: DictConfig, rssm, reward_model, encoder, planner, device, env,
+def test(cfg: DictConfig, rssm, encoder, planner, device, env,
          metrics: Metrics, results_dir: str, episode: int = 0):
-    rssm.eval(); reward_model.eval(); encoder.eval()
     episode_rewards, pad = [], len(str(cfg.test_episodes))
     with torch.no_grad():
         for ep_idx in tqdm(range(cfg.test_episodes), desc="Testing"):
@@ -201,8 +200,7 @@ def train(cfg:DictConfig,rssm,decoder_model,reward_model,encoder,adam_optim,plan
         collect_with_planner(cfg,device,env,rssm,encoder,planner,experience_replay,metrics)
         plot_metrics(metrics, results_dir)
         if episode % cfg.test_interval == 0:
-            test(cfg, rssm, reward_model, encoder, planner, device, env, metrics, results_dir, episode)
-            rssm.train(); reward_model.train(); encoder.train()
+            test(cfg, rssm, encoder, planner, device, env, metrics, results_dir, episode)
         if episode % cfg.checkpoint_interval == 0:
             save_checkpoint(cfg, episode, rssm, decoder_model, reward_model, encoder, adam_optim, metrics, results_dir, r2_prefix=r2_prefix)
         #if cfg.experience_replay_interval and episode % cfg.experience_replay_interval == 0:
@@ -230,7 +228,7 @@ def main(cfg: DictConfig) -> None:
     if cfg.test:
         results_dir = os.path.join(hydra.utils.get_original_cwd(), 'results', datetime.now().strftime('%Y-%m-%d_%H-%M-%S'))
         os.makedirs(results_dir, exist_ok=True)
-        test(cfg, rssm, reward_model, encoder, planner, device, env,
+        test(cfg, rssm, encoder, planner, device, env,
              metrics, results_dir, episode=metrics.last_episode)
     else:
         experience_replay = (ExperienceReplay.load(cfg.experience_replay_path, device)

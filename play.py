@@ -86,7 +86,7 @@ def main(cfg: DictConfig) -> None:
     small_font = pygame.font.SysFont("monospace", 13)
     clock = pygame.time.Clock()
 
-    obs = env.reset()
+    env.reset()
     action = torch.zeros(1, action_size)
     episode_reward = 0.0
     step = 0
@@ -101,7 +101,7 @@ def main(cfg: DictConfig) -> None:
                     running = False
                 if event.key == pygame.K_r:
                     print(f"Episode ended — reward: {episode_reward:.2f}  steps: {step}")
-                    obs = env.reset()
+                    env.reset()
                     episode_reward = 0.0
                     step = 0
 
@@ -114,7 +114,7 @@ def main(cfg: DictConfig) -> None:
 
         if done:
             print(f"Episode ended — reward: {episode_reward:.2f}  steps: {step}")
-            obs = env.reset()
+            env.reset()
             episode_reward = 0.0
             step = 0
 
