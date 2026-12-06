@@ -41,7 +41,6 @@ def _human_size(num_bytes: int) -> str:
 
 
 def plan_deletions(client, bucket: str, prefix: str) -> list[dict]:
-    """Return the list of {Key, Size} objects to delete for a single run prefix."""
     to_delete: list[dict] = []
 
     checkpoints = cloud_storage.list_checkpoint_episodes(client, bucket, prefix)
@@ -63,12 +62,15 @@ def plan_deletions(client, bucket: str, prefix: str) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--prefix", "--date", dest="prefix", default=None,
-                         help="Only clean this run prefix (date_timestamp). Default: all prefixes in the bucket.")
-    parser.add_argument("--bucket", default=None,
-                         help=f"R2 bucket name. Default: $R2_BUCKET or '{DEFAULT_BUCKET}'.")
-    parser.add_argument("--yes", "-y", action="store_true",
-                         help="Skip the confirmation prompt and delete immediately.")
+    parser.add_argument(
+        "--prefix",
+        "--date",
+        dest="prefix",
+        default=None,
+        help="Only clean this run prefix (date_timestamp). Default: all prefixes in the bucket.",
+    )
+    parser.add_argument("--bucket", default=None, help=f"R2 bucket name. Default: $R2_BUCKET or '{DEFAULT_BUCKET}'.")
+    parser.add_argument("--yes", "-y", action="store_true", help="Skip the confirmation prompt and delete immediately.")
     args = parser.parse_args()
 
     load_dotenv(REPO_ROOT / ".env")

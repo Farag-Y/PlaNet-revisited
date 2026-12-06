@@ -1,21 +1,24 @@
 import abc
+
 import cv2
 import numpy as np
 import torch
 
 
 def preprocess_observation_(observation, bit_depth):
-    observation.div_(2 ** (8 - bit_depth)).floor_().div_(2 ** bit_depth).sub_(0.5)
-    observation.add_(torch.rand_like(observation).div_(2 ** bit_depth))
+    observation.div_(2 ** (8 - bit_depth)).floor_().div_(2**bit_depth).sub_(0.5)
+    observation.add_(torch.rand_like(observation).div_(2**bit_depth))
 
 
 def postprocess_observation(observation, bit_depth):
-    return np.clip(np.floor((observation + 0.5) * 2 ** bit_depth) * 2 ** (8 - bit_depth), 0, 2 ** 8 - 1).astype(np.uint8)
+    return np.clip(np.floor((observation + 0.5) * 2**bit_depth) * 2 ** (8 - bit_depth), 0, 2**8 - 1).astype(np.uint8)
 
 
 class BaseEnv(abc.ABC):
     def _images_to_observation(self, images, bit_depth):
-        images = torch.tensor(cv2.resize(images, (64, 64), interpolation=cv2.INTER_LINEAR).transpose(2, 0, 1), dtype=torch.float32)
+        images = torch.tensor(
+            cv2.resize(images, (64, 64), interpolation=cv2.INTER_LINEAR).transpose(2, 0, 1), dtype=torch.float32
+        )
         preprocess_observation_(images, bit_depth)
         return images.unsqueeze(dim=0)
 
@@ -50,8 +53,9 @@ class BaseEnv(abc.ABC):
 class GymEnv(BaseEnv):
     def __init__(self, env, seed, max_episode_length, action_repeat, bit_depth):
         import gymnasium as gym
+
         gym.logger.min_level = gym.logger.ERROR
-        self._env = gym.make(env, render_mode='rgb_array')
+        self._env = gym.make(env, render_mode="rgb_array")
         self._seed = seed
         self.max_episode_length = max_episode_length
         self.action_repeat = action_repeat
@@ -101,16 +105,17 @@ class GymEnv(BaseEnv):
 
 class DMControlEnv(BaseEnv):
     def __init__(self, env, seed, max_episode_length, action_repeat, bit_depth):
-        from dm_control import suite
         import mujoco
-        domain, *task_parts = env.split('-')
-        task = '_'.join(task_parts)
-        self._env = suite.load(domain, task, task_kwargs={'random': seed})
+        from dm_control import suite
+
+        domain, *task_parts = env.split("-")
+        task = "_".join(task_parts)
+        self._env = suite.load(domain, task, task_kwargs={"random": seed})
         self.max_episode_length = max_episode_length
         self.action_repeat = action_repeat
         self.bit_depth = bit_depth
         model = self._env.physics.model.ptr
-        self._obs_renderer  = mujoco.Renderer(model, height=64,  width=64)
+        self._obs_renderer = mujoco.Renderer(model, height=64, width=64)
         self._play_renderer = mujoco.Renderer(model, height=480, width=480)
 
     def _render_obs(self):
@@ -165,50 +170,57 @@ class DMControlEnv(BaseEnv):
         return torch.from_numpy(action.astype(np.float32))
 
 
-# pip install gymnasium[classic-control]
 GYM_ENVS_CLASSIC = [
-    'Pendulum-v1',
-    'MountainCarContinuous-v0',
+    "Pendulum-v1",
+    "MountainCarContinuous-v0",
 ]
 
-# pip install gymnasium[box2d]  (also requires: pip install swig)
 GYM_ENVS_BOX2D = [
-    'BipedalWalker-v3',
-    'BipedalWalkerHardcore-v3',
-    'CarRacing-v3',
+    "BipedalWalker-v3",
+    "BipedalWalkerHardcore-v3",
+    "CarRacing-v3",
 ]
 
-# pip install gymnasium[mujoco]
 GYM_ENVS_MUJOCO = [
-    'Ant-v5',
-    'HalfCheetah-v5',
-    'Hopper-v5',
-    'Humanoid-v5',
-    'HumanoidStandup-v5',
-    'InvertedDoublePendulum-v5',
-    'InvertedPendulum-v5',
-    'Pusher-v5',
-    'Reacher-v5',
-    'Swimmer-v5',
-    'Walker2d-v5',
+    "Ant-v5",
+    "HalfCheetah-v5",
+    "Hopper-v5",
+    "Humanoid-v5",
+    "HumanoidStandup-v5",
+    "InvertedDoublePendulum-v5",
+    "InvertedPendulum-v5",
+    "Pusher-v5",
+    "Reacher-v5",
+    "Swimmer-v5",
+    "Walker2d-v5",
 ]
 
 GYM_ENVS = GYM_ENVS_CLASSIC + GYM_ENVS_BOX2D + GYM_ENVS_MUJOCO
 
 DMCONTROL_ENVS = [
-    'cartpole-balance', 'cartpole-balance-sparse',
-    'cartpole-swingup', 'cartpole-swingup-sparse',
-    'finger-spin', 'finger-turn-easy', 'finger-turn-hard',
-    'cheetah-run',
-    'reacher-easy', 'reacher-hard',
-    'cup-catch',
-    'walker-stand', 'walker-walk', 'walker-run',
-    'hopper-stand', 'hopper-hop',
-    'humanoid-stand', 'humanoid-walk', 'humanoid-run',
+    "cartpole-balance",
+    "cartpole-balance-sparse",
+    "cartpole-swingup",
+    "cartpole-swingup-sparse",
+    "finger-spin",
+    "finger-turn-easy",
+    "finger-turn-hard",
+    "cheetah-run",
+    "reacher-easy",
+    "reacher-hard",
+    "cup-catch",
+    "walker-stand",
+    "walker-walk",
+    "walker-run",
+    "hopper-stand",
+    "hopper-hop",
+    "humanoid-stand",
+    "humanoid-walk",
+    "humanoid-run",
 ]
 
 
-def Env(env, seed, max_episode_length, action_repeat, bit_depth):
+def make_env(env, seed, max_episode_length, action_repeat, bit_depth):
     if env in GYM_ENVS:
         return GymEnv(env, seed, max_episode_length, action_repeat, bit_depth)
     elif env in DMCONTROL_ENVS:

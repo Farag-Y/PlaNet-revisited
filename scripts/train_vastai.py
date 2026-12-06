@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""Train on Vast.ai — rents a GPU, uploads the project, and runs training.
-
-Usage:
-    uv run --group vastai python scripts/train_vastai.py [--auto] [--keep-alive]
-    make train-vast [ARGS="--auto --keep-alive"]
-"""
-
 import atexit
 import json
 import os
@@ -20,9 +13,7 @@ import questionary
 import typer
 from dotenv import load_dotenv
 
-# ── Constants ─────────────────────────────────────────────────────────────────
-
-INSTANCE_START_TIMEOUT = 600  # seconds to wait for instance to reach "running" status
+INSTANCE_START_TIMEOUT = 600
 
 GPU_NAMES = ["RTX 3060", "RTX 4090", "RTX 3090", "A100 SXM4 80GB", "H100 NVL", "A6000"]
 GPU_FILTERS = ["RTX_3060", "RTX_4090", "RTX_3090", "A100_SXM4_80GB", "H100_NVL", "A6000"]
@@ -36,11 +27,10 @@ DOCKER_IMAGES = [
 
 ENTRYPOINT_CMD = "uv run python main.py"
 
-# ── Cleanup state ─────────────────────────────────────────────────────────────
 
 _instance_id: str | None = None
 _instance_started: bool = False
-_never_destroy: bool = False  # if set, no code path in this script will ever destroy the instance
+_never_destroy: bool = False
 _vastai_api_key: str = ""
 
 
@@ -58,9 +48,13 @@ def _cleanup() -> None:
     typer.echo("vastai CLI destroy failed, retrying via API...")
     curl = subprocess.run(
         [
-            "curl", "-sf", "-X", "DELETE",
+            "curl",
+            "-sf",
+            "-X",
+            "DELETE",
             f"https://console.vast.ai/api/v0/instances/{_instance_id}/",
-            "-H", f"Authorization: Bearer {_vastai_api_key}",
+            "-H",
+            f"Authorization: Bearer {_vastai_api_key}",
         ],
         capture_output=True,
     )
@@ -68,8 +62,7 @@ def _cleanup() -> None:
         typer.echo(f"Instance {_instance_id} destroyed via API.")
     else:
         typer.echo(
-            f"WARNING: Failed to destroy instance {_instance_id} — "
-            "please remove it manually at https://cloud.vast.ai/"
+            f"WARNING: Failed to destroy instance {_instance_id} — please remove it manually at https://cloud.vast.ai/"
         )
 
 
@@ -78,14 +71,11 @@ signal.signal(signal.SIGTERM, lambda s, f: sys.exit(1))
 
 
 def _ask(prompt):
-    """Wrap questionary .ask() and exit cleanly on Ctrl-C (returns None)."""
     result = prompt.ask()
     if result is None:
         raise SystemExit(1)
     return result
 
-
-# ── Offer helpers ─────────────────────────────────────────────────────────────
 
 def parse_offers(raw: str) -> list[dict]:
     data = json.loads(raw)
@@ -149,22 +139,17 @@ def print_offers_table(offers: list[dict]) -> None:
     typer.echo(sep)
 
 
-# ── SSH URL parsing ───────────────────────────────────────────────────────────
-
 def parse_ssh_url(ssh_full: str) -> tuple[str, str]:
     ssh_full = ssh_full.strip()
     if ssh_full.startswith("ssh://"):
-        without_scheme = ssh_full[len("ssh://"):]
+        without_scheme = ssh_full[len("ssh://") :]
         host, _, port = without_scheme.rpartition(":")
         return host, port
-    # "ssh root@host -p PORT" format
     parts = ssh_full.split()
     host = parts[1]
     port = parts[parts.index("-p") + 1]
     return host, port
 
-
-# ── Remote runner script template ─────────────────────────────────────────────
 
 def make_remote_runner(
     entrypoint_cmd: str,
@@ -200,7 +185,7 @@ echo "[remote] Run finished (exit $EXIT_CODE)."
 if [[ "{keep_alive_str}" == "true" ]]; then
   echo "[remote] --keep-alive set: instance will NOT be destroyed."
 elif [[ $EXIT_CODE -ne 0 ]]; then
-  echo "[remote] Training FAILED (exit $EXIT_CODE) — leaving instance running so you can inspect /workspace/training.log."
+  echo "[remote] Training FAILED (exit $EXIT_CODE) — instance left running, see /workspace/training.log."
   echo "[remote] Destroy it manually via 'vastai destroy instance {instance_id}' when done."
 else
   echo "[remote] Waiting 15s for log stream to flush before destroying instance..."
@@ -213,8 +198,6 @@ fi
 exit $EXIT_CODE
 """
 
-
-# ── Subprocess helpers ────────────────────────────────────────────────────────
 
 SSH_OPTS = ["-o", "StrictHostKeyChecking=no"]
 
@@ -236,8 +219,11 @@ def run_scp(local: str, remote_host: str, remote_path: str, port: str) -> None:
 def run_rsync(project_dir: str, remote_host: str, port: str) -> None:
     subprocess.run(
         [
-            "rsync", "-az", "--progress",
-            "-e", f"ssh -p {port} {' '.join(SSH_OPTS)}",
+            "rsync",
+            "-az",
+            "--progress",
+            "-e",
+            f"ssh -p {port} {' '.join(SSH_OPTS)}",
             "--exclude=.git/",
             "--exclude=.venv/",
             "--exclude=outputs/",
@@ -253,8 +239,6 @@ def run_rsync(project_dir: str, remote_host: str, port: str) -> None:
     )
 
 
-# ── Validators ────────────────────────────────────────────────────────────────
-
 def _validate_price(val: str):
     try:
         if float(val) > 0:
@@ -269,10 +253,9 @@ def _validate_offer_choice(max_n: int):
         if val.isdigit() and 1 <= int(val) <= max_n:
             return True
         return f"Please enter a number between 1 and {max_n}."
+
     return _inner
 
-
-# ── Typer app ─────────────────────────────────────────────────────────────────
 
 app = typer.Typer(add_completion=False)
 
@@ -284,10 +267,9 @@ def train(
 ) -> None:
     global _instance_id, _instance_started, _never_destroy, _vastai_api_key
 
-    # ── Step 0: Preflight ──────────────────────────────────────────────────────
     if subprocess.run(["which", "vastai"], capture_output=True).returncode != 0:
         typer.echo("ERROR: vastai CLI not found.", err=True)
-        typer.echo("Install it with: pip install vastai", err=True)
+        typer.echo("Install it with: uv sync --group vastai", err=True)
         typer.echo("Then set your API key: vastai set api-key <YOUR_KEY>", err=True)
         raise SystemExit(1)
 
@@ -307,13 +289,12 @@ def train(
         typer.echo("Add a line: VAST_API_KEY=<your_key>", err=True)
         raise SystemExit(1)
 
-    # ── Step 1: Configuration prompts ─────────────────────────────────────────
     if auto:
         gpu_filter = GPU_FILTERS[0]
         cuda_min = CUDA_MINS[0]
         docker_image = DOCKER_IMAGES[0]
         extra_overrides = ""
-        max_price = None  # resolved after search
+        max_price = None
     else:
         gpu_label = _ask(questionary.select("Select GPU type:", choices=GPU_NAMES))
         gpu_idx = GPU_NAMES.index(gpu_label)
@@ -326,26 +307,35 @@ def train(
         docker_image = DOCKER_IMAGES[cuda_idx]
         typer.echo(f"  → {cuda_label} (image: {docker_image})\n")
 
-        extra_overrides = (_ask(questionary.text(
-            "Extra Hydra overrides (optional, e.g. env=HalfCheetah-v5 seed=42):",
-            default="",
-        )) or "").strip()
+        extra_overrides = (
+            _ask(
+                questionary.text(
+                    "Extra Hydra overrides (optional, e.g. env=HalfCheetah-v5 seed=42):",
+                    default="",
+                )
+            )
+            or ""
+        ).strip()
         typer.echo("")
 
-        max_price_str = _ask(questionary.text(
-            "Max price per hour in USD (e.g. 0.50):",
-            default="0.1",
-            validate=_validate_price,
-        ))
+        max_price_str = _ask(
+            questionary.text(
+                "Max price per hour in USD (e.g. 0.50):",
+                default="0.1",
+                validate=_validate_price,
+            )
+        )
         max_price = float(max_price_str)
         typer.echo(f"  → ${max_price}/hr max\n")
 
-        never_destroy_choice = _ask(questionary.confirm(
-            "Never destroy this instance automatically (keep it running no matter what — "
-            "success, failure, or you interrupting this script)? You will have to destroy "
-            "it yourself from the Vast.ai console when you're done.",
-            default=False,
-        ))
+        never_destroy_choice = _ask(
+            questionary.confirm(
+                "Never destroy this instance automatically (keep it running no matter what — "
+                "success, failure, or you interrupting this script)? You will have to destroy "
+                "it yourself from the Vast.ai console when you're done.",
+                default=False,
+            )
+        )
         if never_destroy_choice:
             typer.echo("  → Instance will NEVER be auto-destroyed by this script.\n")
         keep_alive = keep_alive or never_destroy_choice
@@ -354,14 +344,17 @@ def train(
     # handler (which can fire any time after that point) also honors it.
     _never_destroy = keep_alive
 
-    # ── Step 2: Search for offers ──────────────────────────────────────────────
     typer.echo("Searching for available offers...")
     price_filter = f"dph<={max_price}" if max_price is not None else "dph<=999"
     result = subprocess.run(
         [
-            "vastai", "search", "offers",
+            "vastai",
+            "search",
+            "offers",
             f"gpu_name={gpu_filter} cuda_vers>={cuda_min} {price_filter} rentable=true",
-            "-o", "dph", "--raw",
+            "-o",
+            "dph",
+            "--raw",
         ],
         capture_output=True,
         text=True,
@@ -377,7 +370,7 @@ def train(
         typer.echo("Try relaxing your constraints.", err=True)
         raise SystemExit(1)
 
-    typer.echo(f"\nTop offers (sorted by price):")
+    typer.echo("\nTop offers (sorted by price):")
     print_offers_table(offers)
     typer.echo("")
 
@@ -386,14 +379,15 @@ def train(
         offer_id = str(o["id"])
         offer_price = o.get("dph_total", o.get("dph_base", 0))
         typer.echo(f"Auto-selecting cheapest offer: #1 (ID: {offer_id}, ${offer_price:.3f}/hr)")
-        # also set max_price from cheapest for display
         if max_price is None:
             max_price = offer_price
     else:
-        sel_str = _ask(questionary.text(
-            f"Enter the number of the offer to use [1-{min(len(offers), 10)}]:",
-            validate=_validate_offer_choice(min(len(offers), 10)),
-        ))
+        sel_str = _ask(
+            questionary.text(
+                f"Enter the number of the offer to use [1-{min(len(offers), 10)}]:",
+                validate=_validate_offer_choice(min(len(offers), 10)),
+            )
+        )
         sel_idx = int(sel_str) - 1
         o = offers[sel_idx]
         offer_id = str(o["id"])
@@ -401,24 +395,32 @@ def train(
         typer.echo(f"  → Selected offer #{sel_str} (ID: {offer_id}, ${offer_price:.3f}/hr)")
 
     if not auto:
-        confirmed = _ask(questionary.confirm(
-            f"Create instance (offer {offer_id}) for ${offer_price:.3f}/hr?",
-            default=False,
-        ))
+        confirmed = _ask(
+            questionary.confirm(
+                f"Create instance (offer {offer_id}) for ${offer_price:.3f}/hr?",
+                default=False,
+            )
+        )
         if not confirmed:
             typer.echo("Aborted.")
             raise SystemExit(0)
     typer.echo("")
 
-    # ── Step 3: Create instance ────────────────────────────────────────────────
     typer.echo(f"Creating instance from offer {offer_id}...")
     result = subprocess.run(
         [
-            "vastai", "create", "instance", offer_id,
-            "--image", docker_image,
-            "--disk", "50",
-            "--env", "-e NVIDIA_DRIVER_CAPABILITIES=all",
-            "--ssh", "--raw",
+            "vastai",
+            "create",
+            "instance",
+            offer_id,
+            "--image",
+            docker_image,
+            "--disk",
+            "50",
+            "--env",
+            "-e NVIDIA_DRIVER_CAPABILITIES=all",
+            "--ssh",
+            "--raw",
         ],
         capture_output=True,
         text=True,
@@ -436,7 +438,6 @@ def train(
         raise SystemExit(1)
     typer.echo(f"Instance {_instance_id} created.\n")
 
-    # ── Step 4a: Wait for running ──────────────────────────────────────────────
     typer.echo(f"Waiting for instance to start (timeout: {INSTANCE_START_TIMEOUT // 60} min)...")
     deadline = time.monotonic() + INSTANCE_START_TIMEOUT
     elapsed = 0
@@ -453,16 +454,17 @@ def train(
             typer.echo("  Instance is running.\n")
             break
         if time.monotonic() >= deadline:
-            typer.echo(f"ERROR: Instance did not start within {INSTANCE_START_TIMEOUT // 60} minutes (status: {status or 'unknown'}).", err=True)
+            typer.echo(
+                f"ERROR: Instance did not start within {INSTANCE_START_TIMEOUT // 60} min "
+                f"(status: {status or 'unknown'}).",
+                err=True,
+            )
             raise SystemExit(1)
         typer.echo(f"  Status: {status or 'unknown'} ({elapsed}s elapsed)...")
         time.sleep(10)
         elapsed += 10
 
-    # ── Step 4b: Wait for SSH ──────────────────────────────────────────────────
-    ssh_raw = subprocess.run(
-        ["vastai", "ssh-url", _instance_id], capture_output=True, text=True
-    ).stdout.strip()
+    ssh_raw = subprocess.run(["vastai", "ssh-url", _instance_id], capture_output=True, text=True).stdout.strip()
     remote_host, remote_port = parse_ssh_url(ssh_raw)
 
     typer.echo(f"Waiting for SSH to become reachable on port {remote_port}...")
@@ -471,10 +473,16 @@ def train(
     while True:
         r = subprocess.run(
             [
-                "ssh", "-p", remote_port, *SSH_OPTS,
-                "-o", "ConnectTimeout=5",
-                "-o", "BatchMode=yes",
-                remote_host, "true",
+                "ssh",
+                "-p",
+                remote_port,
+                *SSH_OPTS,
+                "-o",
+                "ConnectTimeout=5",
+                "-o",
+                "BatchMode=yes",
+                remote_host,
+                "true",
             ],
             capture_output=True,
         )
@@ -482,19 +490,17 @@ def train(
             typer.echo("  SSH is ready.\n")
             break
         if time.monotonic() >= ssh_deadline:
-            typer.echo(f"ERROR: SSH did not become reachable within 120s.", err=True)
+            typer.echo("ERROR: SSH did not become reachable within 120s.", err=True)
             raise SystemExit(1)
         typer.echo(f"  SSH not ready yet ({ssh_elapsed}s elapsed)...")
         time.sleep(5)
         ssh_elapsed += 5
 
-    # ── Step 5: Upload code ────────────────────────────────────────────────────
     typer.echo("Uploading project files to instance...")
     project_dir = str(script_dir.parent.resolve())
     run_rsync(project_dir, remote_host, remote_port)
     typer.echo("Upload complete.\n")
 
-    # ── Step 6: Install system libs + Python deps ──────────────────────────────
     typer.echo("Installing system libraries and Python dependencies...")
     setup_script = (
         "set -e\n"
@@ -514,9 +520,12 @@ def train(
     )
     typer.echo("Dependencies installed.\n")
 
-    # ── Step 7: Generate and upload remote_run.sh ──────────────────────────────
     runner_content = make_remote_runner(
-        ENTRYPOINT_CMD, extra_overrides, keep_alive, _instance_id, _vastai_api_key,
+        ENTRYPOINT_CMD,
+        extra_overrides,
+        keep_alive,
+        _instance_id,
+        _vastai_api_key,
         r2_account_id=os.environ.get("CF_R2_ACCOUNT_ID", ""),
         r2_access_key=os.environ.get("CF_R2_ACCESS_KEY", ""),
         r2_secret_key=os.environ.get("CF_R2_SECRET_KEY", ""),
@@ -530,29 +539,30 @@ def train(
         os.unlink(tmp_runner)
     typer.echo("Remote runner uploaded.\n")
 
-    # ── Step 8: Launch training (nohup) ───────────────────────────────────────
     typer.echo("Launching training (nohup)...")
     run_ssh(
-        remote_host, remote_port,
-        "chmod +x /workspace/remote_run.sh && "
-        "nohup bash /workspace/remote_run.sh > /workspace/training.log 2>&1 &",
+        remote_host,
+        remote_port,
+        "chmod +x /workspace/remote_run.sh && nohup bash /workspace/remote_run.sh > /workspace/training.log 2>&1 &",
     )
-    _instance_started = True  # disarm cleanup trap
+    _instance_started = True
     typer.echo(f"Training running on instance {_instance_id}.")
     if keep_alive:
         typer.echo("Instance will NOT be auto-destroyed — remember to destroy it yourself when done.\n")
     else:
         typer.echo("Instance will self-destruct when training completes.\n")
 
-    # ── Step 9: Stream logs ───────────────────────────────────────────────────
     typer.echo("Streaming live logs (Ctrl-C to detach — training continues server-side):")
     typer.echo("════════════════════════════════════════════════════════════════════════")
     try:
         subprocess.run(
             [
-                "ssh", "-p", remote_port, *SSH_OPTS, remote_host,
-                "until [ -f /workspace/training.log ]; do sleep 1; done; "
-                "tail -f /workspace/training.log",
+                "ssh",
+                "-p",
+                remote_port,
+                *SSH_OPTS,
+                remote_host,
+                "until [ -f /workspace/training.log ]; do sleep 1; done; tail -f /workspace/training.log",
             ]
         )
     except KeyboardInterrupt:

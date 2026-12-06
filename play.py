@@ -4,17 +4,16 @@ import pygame
 import torch
 from omegaconf import DictConfig
 
-from env_wrapper import Env
+from env_wrapper import make_env
 
 DISPLAY_SIZE = 480
 FOOTER_HEIGHT = 130
 
-# Key bindings per action dimension (positive key, negative key, label)
 KEY_BINDINGS = [
-    (pygame.K_RIGHT, pygame.K_LEFT,  "← / →"),
-    (pygame.K_UP,    pygame.K_DOWN,  "↑ / ↓"),
-    (pygame.K_d,     pygame.K_a,     "A / D"),
-    (pygame.K_w,     pygame.K_s,     "W / S"),
+    (pygame.K_RIGHT, pygame.K_LEFT, "← / →"),
+    (pygame.K_UP, pygame.K_DOWN, "↑ / ↓"),
+    (pygame.K_d, pygame.K_a, "A / D"),
+    (pygame.K_w, pygame.K_s, "W / S"),
 ]
 
 
@@ -54,7 +53,9 @@ def draw_overlay(surface, font, small_font, cfg_env, action, action_size, episod
         y += 20
 
     if action_size > len(KEY_BINDINGS):
-        note = small_font.render(f"(actions [{len(KEY_BINDINGS)}..{action_size-1}] = 0, no keys mapped)", True, (100, 100, 100))
+        note = small_font.render(
+            f"(actions [{len(KEY_BINDINGS)}..{action_size - 1}] = 0, no keys mapped)", True, (100, 100, 100)
+        )
         surface.blit(note, (x, y))
         y += 18
 
@@ -64,8 +65,9 @@ def draw_overlay(surface, font, small_font, cfg_env, action, action_size, episod
 
 @hydra.main(config_path="conf", config_name="config", version_base=None)
 def main(cfg: DictConfig) -> None:
-    env = Env(cfg.env, seed=cfg.seed, max_episode_length=cfg.max_episode_length,
-              action_repeat=1, bit_depth=cfg.bit_depth)
+    env = make_env(
+        cfg.env, seed=cfg.seed, max_episode_length=cfg.max_episode_length, action_repeat=1, bit_depth=cfg.bit_depth
+    )
 
     action_size = env.action_size
     action_min, action_max = env.action_range
@@ -76,13 +78,13 @@ def main(cfg: DictConfig) -> None:
         _, _, label = KEY_BINDINGS[i]
         print(f"  action[{i}]: {label}")
     if action_size > len(KEY_BINDINGS):
-        print(f"  action[{len(KEY_BINDINGS)}..{action_size-1}]: unmapped (always 0)")
+        print(f"  action[{len(KEY_BINDINGS)}..{action_size - 1}]: unmapped (always 0)")
     print("  Q: quit   R: reset\n")
 
     pygame.init()
     pygame.display.set_caption(cfg.env)
     screen = pygame.display.set_mode((DISPLAY_SIZE, DISPLAY_SIZE + FOOTER_HEIGHT))
-    font       = pygame.font.SysFont("monospace", 15, bold=True)
+    font = pygame.font.SysFont("monospace", 15, bold=True)
     small_font = pygame.font.SysFont("monospace", 13)
     clock = pygame.time.Clock()
 
