@@ -122,3 +122,10 @@ results/
 # Hydra runtime output
 outputs/
 .hydra/
+
+# OS and editor
+.DS_Store
+.vscode/
+
+# Claude Code
+.claude/

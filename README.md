@@ -333,13 +333,18 @@ The reconnect command is printed when you detach.
 
 ---
 
-## Development
+## Make Targets
 
-```bash
-make lint
-```
+Pass Hydra overrides or script options with `ARGS`, for example `make train ARGS="env=cartpole-swingup"`.
 
-This runs `ruff format` and `ruff check --fix` on the whole repo.
+| Target | Runs |
+|---|---|
+| `make train` | `main.py` (training) |
+| `make test` | `main.py test=true` (needs `ARGS="models=..."`) |
+| `make play` | `play.py` |
+| `make lint` | `ruff format` and `ruff check --fix` on the whole repo |
+| `make train-vast` | `scripts/train_vastai.py` |
+| `make r2-cleanup` | `scripts/r2_cleanup.py` |
 
 ---
 
