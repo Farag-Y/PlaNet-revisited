@@ -2,8 +2,6 @@
 
 A re-implementation of PlaNet (Deep Planning Network) written in 2026 for learning purposes, using a modern Python project structure (uv, Hydra config, modular model layout).
 
-Inspired by [@Kaixhin's PyTorch implementation](https://github.com/Kaixhin/PlaNet).
-
 ![Trained PlaNet agents on Cartpole Swing Up, Cheetah Run and Finger Spin](docs/planet_rollouts.gif)
 
 ---
