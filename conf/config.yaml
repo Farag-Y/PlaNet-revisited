@@ -16,7 +16,7 @@ seed_episodes: 5
 collect_interval: 100
 batch_size: 50
 chunk_size: 50
-experience_size: 1000000
+experience_size: 100000
 
 # Model
 embedding_size: 1024
@@ -68,6 +68,6 @@ experience_replay_path: ""
 # Cloud storage (Cloudflare R2)
 # Enable with: r2_enabled=true r2_bucket=my-bucket
 # Credentials via env vars: CF_R2_ACCOUNT_ID, CF_R2_ACCESS_KEY, CF_R2_SECRET_KEY
-r2_enabled: true
+r2_enabled: false
 r2_bucket: "planet-checkpoints-vastai"
 r2_log_path: ""   # path to training log on disk; set to /workspace/training.log on Vast.ai

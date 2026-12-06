@@ -173,7 +173,6 @@ The script walks you through four interactive prompts:
 |---|---|
 | GPU type | RTX 4090, RTX 3090, RTX 3060, A100, H100, A6000 |
 | CUDA version | 12.1 or 12.4 (both use PyTorch 2.4 images) |
-| Entrypoint | full training run or evaluation only |
 | Extra Hydra overrides | e.g. `env=HalfCheetah-v5 seed=42` |
 | Max price per hour | e.g. `0.50` |
 

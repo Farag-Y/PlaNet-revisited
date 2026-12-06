@@ -33,14 +33,7 @@ DOCKER_IMAGES = [
     "pytorch/pytorch:2.4.1-cuda12.4-cudnn9-devel",
 ]
 
-ENTRY_LABELS = [
-    "main.py — full training run",
-    "main.py test=true — evaluation only",
-]
-ENTRY_CMDS = [
-    "uv run python main.py",
-    "uv run python main.py test=true",
-]
+ENTRYPOINT_CMD = "uv run python main.py"
 
 # ── Cleanup state ─────────────────────────────────────────────────────────────
 
@@ -193,8 +186,7 @@ def make_remote_runner(
             f"export CF_R2_ACCESS_KEY={r2_access_key}\n"
             f"export CF_R2_SECRET_KEY={r2_secret_key}\n"
         )
-        # inject log path so Python can upload training.log during checkpoints
-        extra_overrides = (extra_overrides + " r2_log_path=/workspace/training.log").strip()
+        extra_overrides = (extra_overrides + " r2_enabled=true r2_log_path=/workspace/training.log").strip()
     cmd_line = f"{entrypoint_cmd} {extra_overrides}".strip()
     return f"""\
 #!/usr/bin/env bash
@@ -293,6 +285,7 @@ def train(
     keep_alive: bool = typer.Option(False, "--keep-alive", help="Do not destroy instance after training."),
 ) -> None:
     global _instance_id, _instance_started, _never_destroy, _vastai_api_key
+    global _r2_account_id, _r2_access_key, _r2_secret_key
 
     # ── Step 0: Preflight ──────────────────────────────────────────────────────
     if subprocess.run(["which", "vastai"], capture_output=True).returncode != 0:
@@ -333,7 +326,6 @@ def train(
         gpu_filter = GPU_FILTERS[0]
         cuda_min = CUDA_MINS[0]
         docker_image = DOCKER_IMAGES[0]
-        entrypoint_cmd = ENTRY_CMDS[0]
         extra_overrides = ""
         max_price = None  # resolved after search
     else:
@@ -347,11 +339,6 @@ def train(
         cuda_min = CUDA_MINS[cuda_idx]
         docker_image = DOCKER_IMAGES[cuda_idx]
         typer.echo(f"  → {cuda_label} (image: {docker_image})\n")
-
-        entry_label = _ask(questionary.select("Select entrypoint:", choices=ENTRY_LABELS))
-        entry_idx = ENTRY_LABELS.index(entry_label)
-        entrypoint_cmd = ENTRY_CMDS[entry_idx]
-        typer.echo(f"  → {entry_label}\n")
 
         extra_overrides = (_ask(questionary.text(
             "Extra Hydra overrides (optional, e.g. env=HalfCheetah-v5 seed=42):",
@@ -543,7 +530,7 @@ def train(
 
     # ── Step 7: Generate and upload remote_run.sh ──────────────────────────────
     runner_content = make_remote_runner(
-        entrypoint_cmd, extra_overrides, keep_alive, _instance_id, _vastai_api_key,
+        ENTRYPOINT_CMD, extra_overrides, keep_alive, _instance_id, _vastai_api_key,
         r2_account_id=_r2_account_id, r2_access_key=_r2_access_key, r2_secret_key=_r2_secret_key,
     )
     with tempfile.NamedTemporaryFile(mode="w", suffix=".sh", delete=False) as f:
