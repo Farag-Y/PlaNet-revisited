@@ -1,10 +1,12 @@
 import os
 from datetime import datetime
+from pathlib import Path
 
 import cv2
 import hydra
 import numpy as np
 import torch
+from dotenv import load_dotenv
 from omegaconf import DictConfig
 from torch import nn
 from torch.distributions import Normal
@@ -28,6 +30,7 @@ from utils import (
     write_video,
 )
 
+load_dotenv(Path(__file__).parent / ".env")
 
 def execute_one_run_with_planner(cfg:DictConfig,device:str,env,rssm,encoder,planner,action,observation,belief,state,explore):
     with torch.no_grad():
@@ -128,12 +131,12 @@ def train_world_model(runs:int,cfg:DictConfig,rssm,decoder_model,reward_model,en
         rssm_output: RSSMOutput = rssm(init_state, actions[:-1], init_belief, encoded_obs, nonterminals[:-1])
         predicted_reward = model_wrapper(reward_model, rssm_output.det_hidden_states, rssm_output.posterior_states, trailing_dims=1)
 
-        kl_div = kl_divergence(
-            Normal(rssm_output.posterior_means, rssm_output.posterior_std_devs),
-            Normal(rssm_output.prior_means,     rssm_output.prior_std_devs),
-        ).sum(dim=-1)
-        kl_loss = torch.max(kl_div, free_nats).mean()
-        #TODO: KL Beta ? 
+        posterior = Normal(rssm_output.posterior_means, rssm_output.posterior_std_devs)
+        prior = Normal(rssm_output.prior_means, rssm_output.prior_std_devs)
+        kl_loss = torch.max(kl_divergence(posterior, prior).sum(dim=-1), free_nats).mean()
+        if cfg.global_kl_beta != 0:
+            global_prior = Normal(torch.zeros_like(posterior.mean), torch.ones_like(posterior.stddev))
+            kl_loss = kl_loss + cfg.global_kl_beta * kl_divergence(posterior, global_prior).sum(dim=-1).mean()
         decoded_obs = model_wrapper(decoder_model, rssm_output.det_hidden_states, rssm_output.posterior_states, trailing_dims=1)
         obs_loss    = F.mse_loss(decoded_obs, obs[1:], reduction='none').sum((2, 3, 4)).mean()
         reward_loss = F.mse_loss(predicted_reward, rewards[:-1], reduction='none').mean()

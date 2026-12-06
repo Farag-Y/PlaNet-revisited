@@ -27,7 +27,6 @@ activation_function: relu
 
 # Optimisation
 learning_rate: 1e-3
-learning_rate_schedule: 0
 adam_epsilon: 1e-4
 grad_clip_norm: 1000
 

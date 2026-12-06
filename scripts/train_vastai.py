@@ -18,6 +18,7 @@ from pathlib import Path
 
 import questionary
 import typer
+from dotenv import load_dotenv
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -41,9 +42,6 @@ _instance_id: str | None = None
 _instance_started: bool = False
 _never_destroy: bool = False  # if set, no code path in this script will ever destroy the instance
 _vastai_api_key: str = ""
-_r2_account_id: str = ""
-_r2_access_key: str = ""
-_r2_secret_key: str = ""
 
 
 def _cleanup() -> None:
@@ -285,7 +283,6 @@ def train(
     keep_alive: bool = typer.Option(False, "--keep-alive", help="Do not destroy instance after training."),
 ) -> None:
     global _instance_id, _instance_started, _never_destroy, _vastai_api_key
-    global _r2_account_id, _r2_access_key, _r2_secret_key
 
     # ── Step 0: Preflight ──────────────────────────────────────────────────────
     if subprocess.run(["which", "vastai"], capture_output=True).returncode != 0:
@@ -303,23 +300,12 @@ def train(
 
     script_dir = Path(__file__).parent
     env_file = script_dir.parent / ".env"
-    if env_file.exists():
-        for line in env_file.read_text().splitlines():
-            if line.startswith("VAST_API_KEY="):
-                _vastai_api_key = line[len("VAST_API_KEY="):].strip()
-            elif line.startswith("CF_R2_ACCOUNT_ID="):
-                _r2_account_id = line[len("CF_R2_ACCOUNT_ID="):].strip()
-            elif line.startswith("CF_R2_ACCESS_KEY="):
-                _r2_access_key = line[len("CF_R2_ACCESS_KEY="):].strip()
-            elif line.startswith("CF_R2_SECRET_KEY="):
-                _r2_secret_key = line[len("CF_R2_SECRET_KEY="):].strip()
-
+    load_dotenv(env_file)
+    _vastai_api_key = os.environ.get("VAST_API_KEY", "")
     if not _vastai_api_key:
         typer.echo(f"ERROR: VAST_API_KEY not found in {env_file}", err=True)
         typer.echo("Add a line: VAST_API_KEY=<your_key>", err=True)
         raise SystemExit(1)
-
-    os.environ["VAST_API_KEY"] = _vastai_api_key
 
     # ── Step 1: Configuration prompts ─────────────────────────────────────────
     if auto:
@@ -531,7 +517,9 @@ def train(
     # ── Step 7: Generate and upload remote_run.sh ──────────────────────────────
     runner_content = make_remote_runner(
         ENTRYPOINT_CMD, extra_overrides, keep_alive, _instance_id, _vastai_api_key,
-        r2_account_id=_r2_account_id, r2_access_key=_r2_access_key, r2_secret_key=_r2_secret_key,
+        r2_account_id=os.environ.get("CF_R2_ACCOUNT_ID", ""),
+        r2_access_key=os.environ.get("CF_R2_ACCESS_KEY", ""),
+        r2_secret_key=os.environ.get("CF_R2_SECRET_KEY", ""),
     )
     with tempfile.NamedTemporaryFile(mode="w", suffix=".sh", delete=False) as f:
         f.write(runner_content)

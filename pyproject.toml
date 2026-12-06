@@ -16,6 +16,7 @@ dependencies = [
     "pygame>=2.6.1",
     "matplotlib>=3.9.4",
     "boto3",
+    "python-dotenv>=1.2.4",
 ]
 
 [dependency-groups]

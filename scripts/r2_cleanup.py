@@ -20,26 +20,13 @@ import os
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import cloud_storage
 
 DEFAULT_BUCKET = "planet-checkpoints-vastai"
-
-
-def _load_env_file() -> None:
-    """Load CF_R2_* credentials from the repo-root .env, without overriding already-set env vars."""
-    env_file = Path(__file__).parent.parent / ".env"
-    if not env_file.exists():
-        return
-    for line in env_file.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if key and key not in os.environ:
-            os.environ[key] = value
 
 
 def _human_size(num_bytes: int) -> str:
@@ -82,7 +69,7 @@ def main() -> None:
                          help="Skip the confirmation prompt and delete immediately.")
     args = parser.parse_args()
 
-    _load_env_file()
+    load_dotenv(Path(__file__).parent.parent / ".env")
     for var in ("CF_R2_ACCOUNT_ID", "CF_R2_ACCESS_KEY", "CF_R2_SECRET_KEY"):
         if var not in os.environ:
             print(f"ERROR: {var} not set (add it to .env or export it).", file=sys.stderr)
