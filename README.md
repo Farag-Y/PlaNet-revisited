@@ -4,6 +4,8 @@ A re-implementation of PlaNet (Deep Planning Network) written in 2026 for learni
 
 Inspired by [@Kaixhin's PyTorch implementation](https://github.com/Kaixhin/PlaNet).
 
+![Trained PlaNet agents on Cartpole Swing Up, Cheetah Run and Finger Spin](docs/planet_rollouts.gif)
+
 ---
 
 ## What is PlaNet?
