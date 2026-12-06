@@ -33,6 +33,33 @@ It does **not** aim to reproduce the exact benchmark numbers from the paper.
 
 ---
 
+## Results
+
+Top-5 mean test reward of our re-implementation compared to the official paper results. The higher value in each row is in bold.
+
+| Environment | Our re-impl. | Paper reward |
+|---|---:|---:|
+| Cartpole Swing Up | 820.5 | **821** |
+| Walker Walk | **955.0** | 951 |
+| Cup Catch | **965.3** | 930 |
+| Finger Spin | **754.0** | 700 |
+| Reacher Easy | 823.1 | **832** |
+| Cheetah Run | 658.2 | **662** |
+
+Every 25 episodes, the agent runs 10 test episodes without exploration noise. The top-5 mean is the mean of the 5 best of these test evaluations.
+
+### Training curves
+
+Training losses and episode rewards for two of the runs, Walker Walk and Cup Catch. The train reward includes exploration noise. The test reward is the mean of 10 test episodes without noise.
+
+![Training losses and episode rewards for Walker Walk and Cup Catch](docs/training_curves.png)
+
+### How we trained
+
+We trained each task for 1,000 episodes with one seed, on a single rented consumer GPU (RTX 3060 on Vast.ai, about $0.05–0.06 per hour). One run took between 17 and 43 hours and cost between $1.25 and $3. All our PlaNet experiments together, including failed and exploratory runs, took about 390 GPU hours and cost about $27. A script for easily spinning instances and training on Vast.ai is also available in our repo (see [Training on Vast.ai](#training-on-vastai)).
+
+---
+
 ## Project Structure
 
 ```
