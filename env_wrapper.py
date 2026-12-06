@@ -175,12 +175,6 @@ GYM_ENVS_CLASSIC = [
     "MountainCarContinuous-v0",
 ]
 
-GYM_ENVS_BOX2D = [
-    "BipedalWalker-v3",
-    "BipedalWalkerHardcore-v3",
-    "CarRacing-v3",
-]
-
 GYM_ENVS_MUJOCO = [
     "Ant-v5",
     "HalfCheetah-v5",
@@ -195,7 +189,7 @@ GYM_ENVS_MUJOCO = [
     "Walker2d-v5",
 ]
 
-GYM_ENVS = GYM_ENVS_CLASSIC + GYM_ENVS_BOX2D + GYM_ENVS_MUJOCO
+GYM_ENVS = GYM_ENVS_CLASSIC + GYM_ENVS_MUJOCO
 
 DMCONTROL_ENVS = [
     "cartpole-balance",
