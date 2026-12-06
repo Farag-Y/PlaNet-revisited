@@ -54,6 +54,26 @@ Training losses and episode rewards for two of the runs, Walker Walk and Cup Cat
 
 ![Training losses and episode rewards for Walker Walk and Cup Catch](docs/training_curves.png)
 
+### Pretrained checkpoints
+
+The checkpoints for all 6 results are on the [Releases page](https://github.com/Farag-Y/PlaNet-revisited/releases/latest). Each zip holds `models.pt`, `metrics.pt` and the `config.yaml` of the run.
+
+| Environment | File | Action repeat |
+|---|---|---:|
+| Cartpole Swing Up | `planet_cartpole-swingup_ep1000.zip` | 8 |
+| Walker Walk | `planet_walker-walk_ep1000.zip` | 2 |
+| Cup Catch | `planet_cup-catch_ep1000.zip` | 4 |
+| Finger Spin | `planet_finger-spin_ep1000.zip` | 2 |
+| Reacher Easy | `planet_reacher-easy_ep1000.zip` | 4 |
+| Cheetah Run | `planet_cheetah-run_ep1850.zip` | 4 |
+
+To test a checkpoint, unzip it in the repo root and pass the environment and its action repeat:
+
+```bash
+unzip planet_walker-walk_ep1000.zip
+make test ARGS="env=walker-walk action_repeat=2 models=planet_walker-walk_ep1000/models.pt"
+```
+
 ### How we trained
 
 We trained each task for 1,000 episodes with one seed, on a single rented consumer GPU (RTX 3060 on Vast.ai, about $0.05–0.06 per hour). One run took between 17 and 43 hours and cost between $1.25 and $3. All our PlaNet experiments together, including failed and exploratory runs, took about 390 GPU hours and cost about $27. A script for easily spinning instances and training on Vast.ai is also available in our repo (see [Training on Vast.ai](#training-on-vastai)).

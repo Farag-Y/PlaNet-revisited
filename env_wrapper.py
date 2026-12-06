@@ -110,7 +110,7 @@ class DMControlEnv(BaseEnv):
 
         domain, *task_parts = env.split("-")
         task = "_".join(task_parts)
-        self._env = suite.load(domain, task, task_kwargs={"random": seed})
+        self._env = suite.load(DMCONTROL_DOMAINS.get(domain, domain), task, task_kwargs={"random": seed})
         self.max_episode_length = max_episode_length
         self.action_repeat = action_repeat
         self.bit_depth = bit_depth
@@ -190,6 +190,8 @@ GYM_ENVS_MUJOCO = [
 ]
 
 GYM_ENVS = GYM_ENVS_CLASSIC + GYM_ENVS_MUJOCO
+
+DMCONTROL_DOMAINS = {"cup": "ball_in_cup"}
 
 DMCONTROL_ENVS = [
     "cartpole-balance",

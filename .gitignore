@@ -129,3 +129,6 @@ outputs/
 
 # Claude Code
 .claude/
+
+# GitHub release assets
+release/
